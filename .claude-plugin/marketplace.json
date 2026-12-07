@@ -1,0 +1,15 @@
+{
+  "name": "unik-agent",
+  "owner": {
+    "name": "unik-ai"
+  },
+  "description": "Unik media processing for AI assistants: a local MCP server and a skill for cleaning metadata, unique video copies and file checks.",
+  "plugins": [
+    {
+      "name": "unik",
+      "source": "./plugins/unik",
+      "description": "Unik media processing: the unik MCP server and the unik-media skill.",
+      "version": "0.1.0"
+    }
+  ]
+}

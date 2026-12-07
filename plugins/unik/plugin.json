@@ -1,0 +1,13 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "unik",
+  "version": "0.1.0",
+  "description": "Unik media processing: clean metadata, unique video copies, SynthID removal, file comparison.",
+  "author": {
+    "name": "unik-ai"
+  },
+  "homepage": "https://github.com/unik-ai/unik-agent#readme",
+  "repository": "https://github.com/unik-ai/unik-agent",
+  "license": "MIT",
+  "keywords": ["media", "metadata", "mcp"]
+}

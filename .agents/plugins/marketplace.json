@@ -1,0 +1,20 @@
+{
+  "name": "unik-agent",
+  "interface": {
+    "displayName": "Unik Agent"
+  },
+  "plugins": [
+    {
+      "name": "unik",
+      "source": {
+        "source": "local",
+        "path": "./plugins/unik"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Productivity"
+    }
+  ]
+}

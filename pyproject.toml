@@ -1,0 +1,27 @@
+[project]
+name = "unik-mcp"
+version = "0.1.0"
+description = "Local MCP server (stdio) for the Unik media processing API: metadata cleaning, device profiles, geo, Unik copies, SynthID removal, file compare and verify"
+readme = "README.md"
+requires-python = ">=3.10"
+license = "MIT"
+dependencies = [
+    "mcp==2.3.0",
+    "httpx>=0.27",
+]
+
+[project.scripts]
+unik-mcp = "unik_mcp.server:main"
+
+[project.optional-dependencies]
+dev = ["pytest>=8"]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["unik_mcp"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
