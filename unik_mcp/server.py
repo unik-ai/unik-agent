@@ -24,9 +24,12 @@ from unik_mcp.client import UnikClient, UnikConfigError, UnikError, content_type
 
 SERVER_NAME = "unik"
 INSTRUCTIONS = (
-    "Unik media processing. Flow: account, then list_features for feature keys and options, "
-    "then start_job, then job_status every 5-10 seconds until the job is done. One job at a time. "
-    "For unik copies, a mode named in words (gentle, for TikTok) is a preset from list_unik_presets. "
+    "Unik media processing. Flow: account before paid work (subscription, balance, limits), "
+    "then list_features for feature keys and options, then the file (local server: a path in "
+    "start_job; remote server: create_upload_url, then the upload), then start_job, then "
+    "job_status every 5-10 seconds until the job is done. One job at a time. Feature keys, "
+    "options and presets come only from the answers of these tools. For unik, call "
+    "list_unik_presets: a mode named in words (gentle, for TikTok) is a preset there. "
     "Never print the API key."
 )
 POLL_HINT = (
