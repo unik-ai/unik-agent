@@ -153,7 +153,9 @@ def test_upload_retries_through_curl_without_ca_certificates(
 
     def no_certificates(*args: Any, **kwargs: Any) -> Any:
         raise upload.urllib.error.URLError(
-            upload.ssl.SSLCertVerificationError("unable to get local issuer certificate")
+            upload.ssl.SSLCertVerificationError(
+                "unable to get local issuer certificate"
+            )
         )
 
     monkeypatch.setattr(upload.urllib.request, "urlopen", no_certificates)

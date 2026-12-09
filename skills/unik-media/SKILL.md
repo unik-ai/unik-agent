@@ -17,6 +17,7 @@ Cleaning and reworking of media files on the Unik server: metadata, device profi
 
 1. **Account.** Call `account`. It shows the subscription, free tries left, Unik access, balance and `limits`. Without access to a paid feature the API answers 402: report it, do not retry.
 2. **Feature.** Call `list_features`. It is the only source of valid feature keys and option names. What each feature does: `references/features.md`.
+   - For `unik`, when the user says how the copies should look (gentle, close to the original, for TikTok, Reels or Shorts), call `list_unik_presets` and pick the preset by its `title`, `summary` and `note`. Finer changes go into the `settings` option by the keys of `schema`.
 3. **Start.** Call `start_job(feature, file, options?, file_2?)`.
    - Local server: `file` is a path on the user's computer. The server checks the size limits and uploads the file itself.
    - Remote server: `file` is an `upload_id`. Get it first: call `create_upload_url`, then upload from the terminal with the script of this skill (`scripts/upload.py`):
@@ -25,9 +26,9 @@ Cleaning and reworking of media files on the Unik server: metadata, device profi
      python3 scripts/upload.py "<file>" "<url>" '<headers>'
      ```
 
-     `url` and `headers` come from `create_upload_url`. The script prints `{"upload_id": ..., "kind": ..., "size": ...}`.
+     `url` and `headers` come from `create_upload_url`. The script prints `{"upload_id": ..., "kind": ..., "size": ...}`. If Python cannot verify the server certificate, the script retries through `curl` by itself. Never switch certificate checks off.
    - Uploading a video may take longer than 60 seconds, and some clients cut a tool call at 60 seconds. Say so before starting a file near the size limit.
-4. **Poll.** Call `job_status(job_id)` every 5–10 seconds until `status` is `done`, `failed` or `cancelled`. Do not stop at the first `queued` or `running`.
+4. **Poll.** Call `job_status(job_id)` every 5–10 seconds until `status` is `done`, `failed` or `cancelled`. Do not stop at the first `queued` or `running`. For `unik`, `progress` grows as copies finish: with one or two copies it stays 0 until the end, `eta_seconds` tells how long to wait.
 5. **Result.** On `done` the local server has already saved the results to `output_dir` (default: the folder of the source file) and lists them in `files`: give the user these paths. The remote server returns `results` with links valid for 30 minutes: give the links at once. For `compare` and `verify` the outcome is in `report`. On `failed` show `error`.
 
 ## Which server is connected
@@ -65,4 +66,4 @@ Cleaning and reworking of media files on the Unik server: metadata, device profi
 
 Change them only when the user asks: `list_profiles` and `set_active_profile` for the device profile, `get_settings` and `update_settings` for the processing toggles, `search_city` for the geo point.
 
-Updated: 2026-12-06
+Updated: 2026-12-09

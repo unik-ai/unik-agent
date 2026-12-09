@@ -79,15 +79,15 @@ def curl_upload(path: Path, url: str, headers: dict[str, str]) -> int | None:
     for name, value in headers.items():
         if name != "Content-Length":  # curl sets it from the file
             command += ["--header", f"{name}: {value}"]
-    run = subprocess.run(
-        [*command, url], capture_output=True, text=True, check=False
-    )
+    run = subprocess.run([*command, url], capture_output=True, text=True, check=False)
     if run.returncode != 0:
         print(f"Upload failed: curl: {run.stderr.strip()}", file=sys.stderr)
         return 1
     body, _, status = run.stdout.rpartition("\n")
     if not status.isdigit() or int(status) >= 400:
-        print(f"Upload failed: {refusal(int(status or 0), body.strip())}", file=sys.stderr)
+        print(
+            f"Upload failed: {refusal(int(status or 0), body.strip())}", file=sys.stderr
+        )
         return 1
     print(body)
     return 0

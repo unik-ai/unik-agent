@@ -25,6 +25,7 @@ SERVER_NAME = "unik"
 INSTRUCTIONS = (
     "Unik media processing. Flow: account, then list_features for feature keys and options, "
     "then start_job, then job_status every 5-10 seconds until the job is done. One job at a time. "
+    "For unik copies, a mode named in words (gentle, for TikTok) is a preset from list_unik_presets. "
     "Never print the API key."
 )
 POLL_HINT = (
@@ -150,6 +151,16 @@ def create_server(client: UnikClient) -> MCPServer:
 
     @mcp.tool(structured_output=False, annotations=READ_ONLY)
     @_readable_errors
+    async def list_unik_presets() -> Any:
+        """Presets of the unik feature and the schema of its custom settings. `presets`: name (the
+        `preset` option of start_job), title, summary, note, settings the preset changes. `schema`:
+        sections -> params with type, min, max, default, hint: keys for the `settings` option as
+        {section: {param: value}}.
+        """
+        return await client.request("GET", "/v1/unik/presets")
+
+    @mcp.tool(structured_output=False, annotations=READ_ONLY)
+    @_readable_errors
     async def list_profiles() -> Any:
         """List the device profiles of the account and show which one is active. The clean feature applies it."""
         return await client.request("GET", "/v1/profiles")
@@ -224,7 +235,8 @@ def create_server(client: UnikClient) -> MCPServer:
         output_dir (default: the folder of the file given to start_job) and `files` lists the local
         paths; a repeated call returns the files it saved for this job without downloading them
         again. `report` carries the outcome of compare and verify. Result links expire in 30
-        minutes, so keep polling until the job has finished.
+        minutes, so keep polling until the job has finished. For unik, `progress` grows as copies
+        finish, so with few copies it can stay 0 until done; `eta_seconds` is the estimate.
         """
         job = await client.request("GET", f"/v1/jobs/{quote(job_id, safe='')}")
         if job.get("status") != "done":

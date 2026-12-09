@@ -37,6 +37,7 @@ RESULTS = [
 CONTRACT_TOOLS = [
     "account",
     "list_features",
+    "list_unik_presets",
     "list_profiles",
     "set_active_profile",
     "search_city",
@@ -113,6 +114,10 @@ class FakeAPI:
             return httpx.Response(200, json=job)
         if path == "/v1/files/tok1":
             return httpx.Response(200, content=PAYLOAD)
+        if path == "/v1/unik/presets":
+            return httpx.Response(
+                200, json={"presets": [{"name": "gentle"}], "schema": {"sections": {}}}
+            )
         if request.method == "DELETE":
             return httpx.Response(200, json={"job_id": JOB, "status": "cancelled"})
         return httpx.Response(404, json={"error": "not_found", "detail": path})
@@ -382,3 +387,13 @@ async def test_repeated_job_status_returns_saved_files_without_downloading_again
         request for request in api.requests if request.url.path == "/v1/files/tok1"
     ]
     assert len(downloads) == 1
+
+
+@pytest.mark.anyio
+async def test_list_unik_presets_reads_the_gateway(api: FakeAPI) -> None:
+    mcp = create_server(api.client())
+
+    answer = result_json(await mcp.call_tool("list_unik_presets", {}))
+
+    assert answer["presets"][0]["name"] == "gentle" and "schema" in answer
+    assert api.requests[-1].method == "GET"
