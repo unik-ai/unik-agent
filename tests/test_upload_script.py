@@ -142,3 +142,34 @@ def test_upload_rejects_relative_link(
     assert upload.main(["upload.py", str(source), "/v1/uploads?token=tok"]) == 2
 
     assert "http://" in capsys.readouterr().err
+
+
+def test_upload_retries_through_curl_without_ca_certificates(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    upload = load_upload_module()
+    source = tmp_path / "clip.mp4"
+    source.write_bytes(b"\x01" * 300)
+
+    def no_certificates(*args: Any, **kwargs: Any) -> Any:
+        raise upload.urllib.error.URLError(
+            upload.ssl.SSLCertVerificationError("unable to get local issuer certificate")
+        )
+
+    monkeypatch.setattr(upload.urllib.request, "urlopen", no_certificates)
+    answer = b'{"upload_id": "u1", "kind": "video", "size": 300}'
+    with serving(lambda length: (200, answer)) as (base_url, seen):
+        code = upload.main(
+            [
+                "upload.py",
+                str(source),
+                f"{base_url}/v1/uploads?token=tok",
+                '{"X-Upload-Token": "t"}',
+            ]
+        )
+
+    captured = capsys.readouterr()
+    assert code == 0 and captured.out.strip() == answer.decode()
+    assert seen["body"] == b"\x01" * 300 and seen["path"] == "/v1/uploads?token=tok"
+    assert seen["headers"]["X-Filename"] == "clip.mp4"
+    assert seen["headers"]["X-Upload-Token"] == "t"

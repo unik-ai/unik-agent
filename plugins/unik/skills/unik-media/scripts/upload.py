@@ -6,7 +6,9 @@
 The link already carries the upload token, so no API key is needed. On success the script prints
 the API answer ({"upload_id": ..., "kind": ..., "size": ...}); on failure it prints the refusal
 in the contract's form `<code>: <detail>` with the HTTP status in brackets to stderr and exits
-with code 1. Standard library only.
+with code 1. Standard library only; when Python cannot verify the server certificate (python.org
+builds on macOS before "Install Certificates"), the upload is retried through curl, which uses the
+system certificate store. Verification stays on.
 """
 
 from __future__ import annotations
@@ -14,6 +16,9 @@ from __future__ import annotations
 import json
 import mimetypes
 import os
+import shutil
+import ssl
+import subprocess
 import sys
 import urllib.error
 import urllib.request
@@ -57,6 +62,37 @@ def refusal(status: int, body: str) -> str:
     return f"HTTP {status} {body[:500]}"
 
 
+def cert_failure(exc: BaseException) -> bool:
+    """Python has no CA certificates to check the server with: the network and the server are fine."""
+    reason = getattr(exc, "reason", exc)
+    return isinstance(reason, ssl.SSLCertVerificationError)
+
+
+def curl_upload(path: Path, url: str, headers: dict[str, str]) -> int | None:
+    """The same upload through curl, streamed from disk; None when curl is missing."""
+    curl = shutil.which("curl")
+    if curl is None:
+        return None
+    command = [curl, "--silent", "--show-error", "--max-time", str(TIMEOUT)]
+    command += ["--request", "POST", "--upload-file", str(path.resolve())]
+    command += ["--write-out", "\n%{http_code}"]
+    for name, value in headers.items():
+        if name != "Content-Length":  # curl sets it from the file
+            command += ["--header", f"{name}: {value}"]
+    run = subprocess.run(
+        [*command, url], capture_output=True, text=True, check=False
+    )
+    if run.returncode != 0:
+        print(f"Upload failed: curl: {run.stderr.strip()}", file=sys.stderr)
+        return 1
+    body, _, status = run.stdout.rpartition("\n")
+    if not status.isdigit() or int(status) >= 400:
+        print(f"Upload failed: {refusal(int(status or 0), body.strip())}", file=sys.stderr)
+        return 1
+    print(body)
+    return 0
+
+
 def main(argv: list[str]) -> int:
     if len(argv) not in (3, 4):
         print(
@@ -81,6 +117,7 @@ def main(argv: list[str]) -> int:
     if not url.startswith(("http://", "https://")):
         print("The upload url must start with http:// or https://.", file=sys.stderr)
         return 2
+    headers: dict[str, str] = {}
     try:
         with open(path, "rb") as file:
             # The length is declared by hand: an iterator alone would go chunked. It has
@@ -100,6 +137,10 @@ def main(argv: list[str]) -> int:
         print(f"Upload failed: {refusal(exc.code, body)}", file=sys.stderr)
         return 1
     except (urllib.error.URLError, OSError) as exc:
+        if cert_failure(exc):
+            code = curl_upload(path, url, headers)
+            if code is not None:
+                return code
         print(f"Upload failed: {exc}", file=sys.stderr)
         return 1
     return 0
