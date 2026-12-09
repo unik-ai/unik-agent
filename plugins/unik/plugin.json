@@ -2,7 +2,7 @@
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "unik",
   "version": "0.1.0",
-  "description": "Unik media processing: clean metadata, unique video copies, SynthID removal, file comparison.",
+  "description": "Unik media processing: clean metadata, unique video copies, file comparison.",
   "author": {
     "name": "unik-ai"
   },

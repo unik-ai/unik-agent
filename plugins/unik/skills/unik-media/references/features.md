@@ -8,7 +8,6 @@ The keys below are the base list of the API contract. `list_features` returns th
 |---|---|---|---|
 | `clean` | one photo or video | subscription or a free try | cleaned file in `results` |
 | `unik` | one photo or video | Unik access | copies in `results` |
-| `synthid_remove` | see `list_features` | balance, `price_cents` per job | file in `results` |
 | `compare` | two files (`file`, `file_2`) | see `list_features` | comparison in `report` |
 | `verify` | one file | see `list_features` | check in `report` |
 
@@ -40,7 +39,7 @@ Options are the fields of the Unik service job; `list_features` shows which of t
 
 Video-only options apply to video, photo-only to photo.
 
-### `synthid_remove`, `compare`, `verify`
+### `compare`, `verify`
 
 No options unless `list_features` lists them. `compare` takes the second file in `file_2`.
 

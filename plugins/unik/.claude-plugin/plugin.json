@@ -1,7 +1,7 @@
 {
   "name": "unik",
   "version": "0.1.0",
-  "description": "Unik media processing through the unik MCP server: clean metadata, unique video copies, SynthID removal, file comparison.",
+  "description": "Unik media processing through the unik MCP server: clean metadata, unique video copies, file comparison.",
   "author": {
     "name": "unik-ai"
   },

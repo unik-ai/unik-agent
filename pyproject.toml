@@ -1,7 +1,7 @@
 [project]
 name = "unik-mcp"
 version = "0.1.0"
-description = "Local MCP server (stdio) for the Unik media processing API: metadata cleaning, device profiles, geo, Unik copies, SynthID removal, file compare and verify"
+description = "Local MCP server (stdio) for the Unik media processing API: metadata cleaning, device profiles, geo, Unik copies, file compare and verify"
 readme = "README.md"
 requires-python = ">=3.10"
 license = "MIT"

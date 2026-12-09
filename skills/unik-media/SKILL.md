@@ -1,11 +1,11 @@
 ---
 name: unik-media
-description: Process photos and videos with the Unik media API. Use when the user asks to strip or clean metadata from a photo or video (EXIF, GPS, camera and device data), apply or pick a device profile, make unique copies of a video (unik), remove SynthID marks, or compare or verify media files.
+description: Process photos and videos with the Unik media API. Use when the user asks to strip or clean metadata from a photo or video (EXIF, GPS, camera and device data), apply or pick a device profile, make unique copies of a video (unik), or compare or verify media files.
 ---
 
 # Unik media
 
-Cleaning and reworking of media files on the Unik server: metadata, device profiles, unique video copies, SynthID removal, file comparison. Everything runs through the `unik` MCP server, so the API key never enters the conversation.
+Cleaning and reworking of media files on the Unik server: metadata, device profiles, unique video copies, file comparison. Everything runs through the `unik` MCP server, so the API key never enters the conversation.
 
 ## Before the first call
 
