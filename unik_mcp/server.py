@@ -19,6 +19,7 @@ from mcp.server import MCPServer
 from mcp.server.mcpserver.exceptions import ToolError
 from mcp_types import ToolAnnotations
 
+from unik_mcp import __version__
 from unik_mcp.client import UnikClient, UnikConfigError, UnikError, content_type
 
 SERVER_NAME = "unik"
@@ -93,6 +94,39 @@ async def _limits(client: UnikClient) -> dict[str, Any]:
     return limits if isinstance(limits, dict) else {}
 
 
+def _version(text: object) -> tuple[int, ...] | None:
+    """`X.Y.Z` as numbers to compare; anything else is `None`."""
+    parts = str(text).split(".")
+    return tuple(map(int, parts)) if all(part.isdecimal() for part in parts) else None
+
+
+def _plugin_update(me: Any) -> str | None:
+    """The update hint from the gateway's `GET /v1/me` answer when this server is older than the
+    gateway expects, else `None`.
+
+    `agent_plugin` leaves `me` together with the hint, so that the model sees the hint only when
+    it applies. A missing field, a version other than `X.Y.Z` or a new enough server give `None`.
+    """
+    plugin = me.pop("agent_plugin", None) if isinstance(me, dict) else None
+    gateway = _version(plugin.get("version")) if isinstance(plugin, dict) else None
+    own = _version(__version__)
+    if gateway is None or own is None:
+        return None
+    # `0.2` and `0.2.0` are one version: each side grows with zeros to the length of the other.
+    if own + (0,) * len(gateway) >= gateway + (0,) * len(own):
+        return None
+    hint = plugin.get("update")
+    return hint if isinstance(hint, str) and hint else None
+
+
+async def _gateway_update(client: UnikClient) -> str | None:
+    """The update hint for a tool that does not read `/v1/me` itself. A failed check is no news."""
+    try:
+        return _plugin_update(await client.request("GET", "/v1/me"))
+    except UnikError:
+        return None
+
+
 def _is_video(path: Path) -> bool:
     return (
         content_type(path.name).startswith("video/")
@@ -138,16 +172,24 @@ def create_server(client: UnikClient) -> MCPServer:
     async def account() -> Any:
         """Show the account: user_id, subscription, free tries left, Unik access, balance_cents and limits
         (max_file_mb, max_video_mb, video_max_seconds, unik_max_seconds). Check it before starting paid work.
+        `plugin_update` appears only while this server is older than the gateway expects: show its
+        text to the user.
         """
-        return await client.request("GET", "/v1/me")
+        me = await client.request("GET", "/v1/me")
+        update = _plugin_update(me)
+        return {**me, "plugin_update": update} if update else me
 
     @mcp.tool(structured_output=False, annotations=READ_ONLY)
     @_readable_errors
     async def list_features() -> Any:
         """List the processing features: key, title, input kinds (photo, video), payment type, price and options.
-        The only source of valid feature keys and option names for start_job.
+        The only source of valid feature keys and option names for start_job. While this server is
+        older than the gateway expects, the answer is `{features: [...], plugin_update: <text>}`
+        instead: show the text to the user.
         """
-        return await client.request("GET", "/v1/features")
+        features = await client.request("GET", "/v1/features")
+        update = await _gateway_update(client)
+        return {"features": features, "plugin_update": update} if update else features
 
     @mcp.tool(structured_output=False, annotations=READ_ONLY)
     @_readable_errors

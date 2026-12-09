@@ -34,6 +34,9 @@ RESULTS = [
         "expires_at": "2026-12-06T12:30:00Z",
     }
 ]
+FEATURES = [{"key": "clean", "title": "Clean", "options": {}}]
+UPDATE = "Update the plugin: claude plugin update unik@unik-agent"
+OWN_VERSION = "0.2.0"  # what the tests let this server believe about itself
 CONTRACT_TOOLS = [
     "account",
     "list_features",
@@ -61,6 +64,11 @@ def result_json(result: Any) -> dict[str, Any]:
     return json.loads(result.content[0].text)
 
 
+def result_blocks(result: Any) -> list[Any]:
+    """Every text block of a tool answer as JSON: a list answer is one block per item."""
+    return [json.loads(block.text) for block in result.content]
+
+
 class FakeAPI:
     """The REST side of the contract as far as the tests need it."""
 
@@ -69,6 +77,8 @@ class FakeAPI:
         self.status = "queued"
         self.busy = False
         self.job_id = JOB
+        self.plugin: dict[str, Any] | None = None  # `agent_plugin` of the gateway
+        self.me_error: int | None = None  # GET /v1/me answers with this status
         self.requests: list[httpx.Request] = []
         self.uploads: list[str] = []
         self.bodies: list[dict[str, Any]] = []
@@ -93,7 +103,16 @@ class FakeAPI:
             )
         path = request.url.path
         if path == "/v1/me":
-            return httpx.Response(200, json={"user_id": 7, "limits": self.limits})
+            if self.me_error:
+                return httpx.Response(
+                    self.me_error, json={"error": "unavailable", "detail": "Try later"}
+                )
+            me: dict[str, Any] = {"user_id": 7, "limits": self.limits}
+            if self.plugin is not None:
+                me["agent_plugin"] = self.plugin
+            return httpx.Response(200, json=me)
+        if path == "/v1/features":
+            return httpx.Response(200, json=FEATURES)
         if path == "/v1/uploads":
             self.uploads.append(request.headers["X-Filename"])
             return httpx.Response(
@@ -397,3 +416,56 @@ async def test_list_unik_presets_reads_the_gateway(api: FakeAPI) -> None:
 
     assert answer["presets"][0]["name"] == "gentle" and "schema" in answer
     assert api.requests[-1].method == "GET"
+
+
+@pytest.mark.anyio
+@pytest.mark.parametrize(
+    ("version", "update", "expected"),
+    [
+        ("0.3.0", UPDATE, UPDATE),  # the gateway is ahead
+        ("0.3", UPDATE, UPDATE),  # also when the gateway writes the version short
+        ("0.2.0", UPDATE, None),  # the same version
+        ("0.2", UPDATE, None),  # the same version, written short
+        ("0.1.0", UPDATE, None),  # this server is ahead
+        (None, UPDATE, None),  # an older gateway without the field
+        ("soon", UPDATE, None),  # a version that does not parse
+        ("0.3.0", "", None),  # nothing to tell the user
+    ],
+)
+async def test_plugin_update_appears_only_when_the_server_is_older(
+    api: FakeAPI,
+    monkeypatch: pytest.MonkeyPatch,
+    version: str | None,
+    update: str,
+    expected: str | None,
+) -> None:
+    """The hint takes the place of `agent_plugin` in account and rides along with the features."""
+    monkeypatch.setattr("unik_mcp.server.__version__", OWN_VERSION)
+    api.plugin = None if version is None else {"version": version, "update": update}
+    mcp = create_server(api.client())
+
+    account = result_json(await mcp.call_tool("account", {}))
+    assert account.get("plugin_update") == expected
+    assert account.get("user_id") == 7 and "agent_plugin" not in account
+
+    answer = result_blocks(await mcp.call_tool("list_features", {}))
+    if expected:  # the hint makes one object of the whole answer
+        assert answer == [{"features": FEATURES, "plugin_update": expected}]
+    else:  # a list answer reaches the model as one text block per feature
+        assert answer == FEATURES
+
+
+@pytest.mark.anyio
+async def test_list_features_answers_even_when_the_version_check_fails(
+    api: FakeAPI, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """`/v1/me` of the check may fail: the features still arrive, without a hint."""
+    monkeypatch.setattr("unik_mcp.server.__version__", OWN_VERSION)
+    api.plugin = {"version": "0.3.0", "update": UPDATE}
+    api.me_error = 503
+    mcp = create_server(api.client())
+
+    assert result_blocks(await mcp.call_tool("list_features", {})) == FEATURES
+
+    with pytest.raises(ToolError, match="HTTP 503"):  # account itself still reports it
+        await mcp.call_tool("account", {})
