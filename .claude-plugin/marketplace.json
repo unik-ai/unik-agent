@@ -9,7 +9,7 @@
       "name": "unik",
       "source": "./plugins/unik",
       "description": "Unik media processing: the unik MCP server and the unik-media skill.",
-      "version": "0.1.0"
+      "version": "0.2.0"
     }
   ]
 }
