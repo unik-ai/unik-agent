@@ -22,7 +22,7 @@
 - **Локальный сервер** (этот репозиторий): ассистент передаёт путь к файлу, сервер сам заливает файл и сохраняет результат на диск.
 - **Удалённый сервер** `<адрес API>/mcp`: файл заливает агент по одноразовой ссылке (`create_upload_url`), результат приходит ссылкой на 30 минут.
 
-Инструменты у обоих одинаковые: `account`, `list_features`, `list_profiles`, `set_active_profile`, `search_city`, `get_settings`, `update_settings`, `start_job`, `job_status`, `cancel_job`. Инструменты отвечают сразу; статус задания ассистент опрашивает через `job_status` раз в 5–10 секунд.
+Инструменты у обоих одинаковые: `account`, `list_features`, `list_unik_presets` (пресеты копий и схема своих настроек), `list_profiles`, `set_active_profile`, `search_city`, `get_settings`, `update_settings`, `start_job`, `job_status`, `cancel_job`. Инструменты отвечают сразу; статус задания ассистент опрашивает через `job_status` раз в 5–10 секунд.
 
 ## Лимиты
 
